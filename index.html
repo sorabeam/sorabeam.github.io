@@ -236,7 +236,7 @@ html::-webkit-scrollbar-button{display:none;height:0}
 <style>
 .car{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px max(5vw,16px) 30px;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
-.car{cursor:grab}.car.cdrag{cursor:grabbing;scroll-snap-type:none;user-select:none}.car.cdrag .pol{pointer-events:none}.car img{-webkit-user-drag:none}
+.car{cursor:grab}.car.cdrag{cursor:grabbing;scroll-snap-type:none;user-select:none}.car img{-webkit-user-drag:none}
 .pol{flex:none;width:min(320px,78vw);scroll-snap-align:center;background:#f6f2ea;color:#16120e;padding:14px 14px 18px;border-radius:6px;box-shadow:0 30px 50px -24px #000;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s,box-shadow .35s}
 .pol:nth-child(odd){transform:rotate(-1.2deg)}.pol:nth-child(even){transform:rotate(1deg)}
 .pol:hover{transform:rotate(0) translateY(-8px) scale(1.02);box-shadow:0 40px 60px -24px #000,0 0 0 1px color-mix(in srgb,var(--g2) 33%,transparent)}
@@ -987,12 +987,13 @@ car.addEventListener("scroll",()=>requestAnimationFrame(dot),{passive:true});
 $("#prev").addEventListener("click",()=>to(Math.max(0,idx()-1)));$("#next").addEventListener("click",()=>to(Math.min(car.children.length-1,idx()+1)));
 car.tabIndex=0;car.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();to(idx()+1)}if(e.key==="ArrowLeft"){e.preventDefault();to(idx()-1)}});
 /* mouse drag-to-scroll with momentum */
-{let dn=false,mv=false,sx=0,sl=0,lx=0,lt=0,v=0,raf=0;
+{let dn=false,mv=false,jd=false,sx=0,sl=0,lx=0,lt=0,v=0,raf=0;
+const stop=()=>{cancelAnimationFrame(raf);raf=0;car.classList.remove("cdrag")};
 car.addEventListener("dragstart",e=>e.preventDefault());
-car.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;cancelAnimationFrame(raf);dn=true;mv=false;sx=lx=e.clientX;sl=car.scrollLeft;lt=performance.now();v=0});
+car.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;const was=!!raf;stop();if(was)to(idx());dn=true;mv=false;sx=lx=e.clientX;sl=car.scrollLeft;lt=performance.now();v=0});
 window.addEventListener("pointermove",e=>{if(!dn)return;const dx=e.clientX-sx;if(!mv&&Math.abs(dx)>6){mv=true;car.classList.add("cdrag")}if(!mv)return;e.preventDefault();car.scrollLeft=sl-dx;const t=performance.now(),dt=Math.max(8,t-lt);v=(e.clientX-lx)/dt;lx=e.clientX;lt=t});
-window.addEventListener("pointerup",()=>{if(!dn)return;dn=false;if(!mv)return;let vel=-v*16;const step=()=>{vel*=.92;car.scrollLeft+=vel;if(Math.abs(vel)>.6)raf=requestAnimationFrame(step);else{car.classList.remove("cdrag");to(idx())}};raf=requestAnimationFrame(step);setTimeout(()=>{mv=false},0)});
-car.addEventListener("click",e=>{if(mv||car.classList.contains("cdrag")){e.preventDefault();e.stopPropagation()}},true);}
+window.addEventListener("pointerup",()=>{if(!dn)return;dn=false;if(!mv)return;mv=false;jd=true;setTimeout(()=>{jd=false},60);let vel=-v*16;const step=()=>{vel*=.92;car.scrollLeft+=vel;if(Math.abs(vel)>.6)raf=requestAnimationFrame(step);else{raf=0;car.classList.remove("cdrag");to(idx())}};raf=requestAnimationFrame(step)});
+car.addEventListener("click",e=>{if(jd){e.preventDefault();e.stopPropagation();jd=false}},true);}
 function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 $("#bEN").addEventListener("click",()=>{L="en";set("lang",L);render()});
 $("#bTH").addEventListener("click",()=>{L="th";set("lang",L);render()});
